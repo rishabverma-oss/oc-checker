@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Germany Opportunity Card Eligibility Check | upGrad</title>
+<style>
+  :root{
+    /* Brand tokens: swap for exact values from the upGrad brand kit */
+    --brand:#E3242B; --brand-dark:#B81C22; --brand-tint:#FDECEC;
+    --ink:#141A26; --ink-2:#4A5263; --ink-3:#8A92A3;
+    --line:#E6E8EE; --bg:#F6F7FA; --card:#FFFFFF;
+    --ok:#15803D; --ok-tint:#E8F5EC;
+    --warn:#B45309; --warn-tint:#FEF3E2;
+    --bad:#B91C1C; --bad-tint:#FDECEC;
+    --radius:14px;
+    --font: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45}
+  button,input{font:inherit;color:inherit}
+
+  /* Header */
+  .top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .top-in{max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px}
+  .logo{display:flex;align-items:baseline;gap:8px;text-decoration:none}
+  .logo img{height:28px;display:block}
+  .wordmark{font-weight:800;font-size:26px;letter-spacing:-.5px;color:var(--brand)}
+  .logo-sub{font-size:13px;font-weight:600;color:var(--ink-2);border-left:1px solid var(--line);padding-left:10px}
+  .top-right{margin-left:auto;display:flex;gap:8px}
+  .btn{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--ink-3)}
+  .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-dark);border-color:var(--brand-dark)}
+  .btn:focus-visible,.opt input:focus-visible+span,.field input:focus-visible{outline:3px solid #2563EB55;outline-offset:2px}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,#1B1F2B 0%,#2A1416 100%);color:#fff}
+  .hero-in{max-width:1200px;margin:0 auto;padding:28px 24px 26px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}
+  .flag{display:inline-flex;height:10px;width:30px;border-radius:2px;overflow:hidden;margin-bottom:12px}
+  .flag i{flex:1}.flag i:nth-child(1){background:#000}.flag i:nth-child(2){background:#DD0000}.flag i:nth-child(3){background:#FFCE00}
+  .hero h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.4px}
+  .hero p{margin:8px 0 0;color:#C9CED8;max-width:560px}
+  .people{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:12px;font-weight:600;color:#C9CED8;text-transform:uppercase;letter-spacing:.06em}
+  .field input{background:#ffffff14;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:10px 12px;width:220px}
+  .field input::placeholder{color:#9AA1AE}
+
+  /* Layout */
+  .wrap{max-width:1200px;margin:0 auto;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .progress i{display:block;height:100%;width:0;background:var(--brand);transition:width .25s ease}
+  .progress-label{font-size:13px;color:var(--ink-2);margin:0 0 6px;display:flex;justify-content:space-between}
+
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px}
+  .sec h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
+  .num{width:26px;height:26px;border-radius:50%;background:var(--brand-tint);color:var(--brand);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+  .q{padding:14px 0;border-top:1px dashed var(--line)}
+  .q:first-of-type{border-top:0}
+  .q-label{font-weight:600;margin-bottom:4px}
+  .q-hint{font-size:13px;color:var(--ink-2);margin-bottom:10px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{position:relative}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt span{display:inline-block;padding:10px 16px;border:1.5px solid var(--line);border-radius:999px;font-size:15px;font-weight:500;cursor:pointer;background:#fff;transition:all .12s ease;user-select:none}
+  .opt span:hover{border-color:var(--ink-3)}
+  .opt input:checked+span{border-color:var(--brand);background:var(--brand-tint);color:var(--brand-dark);font-weight:700}
+  .age-row{display:flex;align-items:center;gap:10px}
+  .age-row input{width:110px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .age-row input:focus{border-color:var(--brand);outline:none}
+  .hidden{display:none !important}
+
+  /* improvement plan */
+  ol.plan{list-style:none;margin:0;padding:0;counter-reset:step}
+  ol.plan li{counter-increment:step;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:14px;background:#fff}
+  ol.plan li::before{content:counter(step);flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+  ol.plan li .txt{flex:1}
+  ol.plan li .g{flex:none;font-weight:800;color:var(--ok);font-size:13px;margin-top:2px}
+  ol.plan li.fix{border-color:#F3C2C2;background:var(--bad-tint)}
+  ol.plan li.fix::before{background:var(--bad)}
+  ol.plan li.fix .g{color:var(--bad)}
+  ol.plan li.todo::before{background:var(--warn)}
+  ol.plan li.todo .g{color:var(--warn)}
+  .anabin-msg:empty{display:none}
+  #anabinPicked:empty,.anabin-list:empty{display:none}
+  .anabin-picked{margin-top:0}
+  .tag{display:inline-block;font-size:11px;font-weight:700;background:var(--ok-tint);color:var(--ok);padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px}
+  .plan-proj{font-size:13.5px;color:var(--ink-2);margin:-2px 0 10px}
+  .plan-proj b{color:var(--ink)}
+  .pbody h3:first-child{margin-top:14px}
+  /* anabin lookup */
+  .anabin{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .anabin-row{display:flex;gap:8px}
+  .anabin-row input{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+  .anabin-row input:focus{border-color:var(--brand);outline:none}
+  .anabin-msg{font-size:13px;color:var(--ink-2);margin-top:8px}
+  .anabin-msg a{color:var(--brand-dark)}
+  .anabin-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .anabin-list button{width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:center}
+  .anabin-list button:hover{border-color:var(--ink-3)}
+  .anabin-list .nm{flex:1;min-width:0}
+  .anabin-list .nm b{display:block;font-size:14.5px}
+  .anabin-list .nm small{color:var(--ink-2);font-size:12.5px}
+  .hs{flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px}
+  .hs.yes{background:var(--ok-tint);color:var(--ok)}
+  .hs.unsure{background:var(--warn-tint);color:var(--warn)}
+  .hs.no{background:var(--bad-tint);color:var(--bad)}
+  .anabin-picked{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--ok);border-radius:10px;padding:9px 12px;margin-top:8px;font-size:14px}
+  .anabin-picked.unsure{border-color:var(--warn)} .anabin-picked.no{border-color:var(--bad)}
+  .linkbtn{background:none;border:0;color:var(--brand-dark);font-weight:600;cursor:pointer;padding:0;margin-left:auto;font-size:13px}
+
+
+  /* Score panel */
+  .panel{position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 8px 30px #141A260F}
+  .panel-head{padding:22px;display:flex;gap:18px;align-items:center;border-bottom:1px solid var(--line)}
+  .ring{position:relative;width:120px;height:120px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .track{stroke:var(--line)}
+  .ring .bar{stroke:var(--brand);transition:stroke-dashoffset .4s ease,stroke .2s}
+  .ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-txt b{font-size:34px;line-height:1;letter-spacing:-1px}
+  .ring-txt small{font-size:12px;color:var(--ink-2);margin-top:2px}
+  .chip{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em}
+  .chip.ok{background:var(--ok-tint);color:var(--ok)}
+  .chip.warn{background:var(--warn-tint);color:var(--warn)}
+  .chip.bad{background:var(--bad-tint);color:var(--bad)}
+  .chip.neutral{background:var(--bg);color:var(--ink-2)}
+  .headline{font-size:20px;font-weight:800;margin:8px 0 4px;line-height:1.2}
+  .sub{font-size:14px;color:var(--ink-2)}
+  .pbody{padding:6px 22px 18px;max-height:calc(100vh - 300px);overflow:auto}
+  .pbody h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin:16px 0 8px}
+  .req{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px}
+  .ico{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-top:1px}
+  .ico.met{background:var(--ok-tint);color:var(--ok)}
+  .ico.missing{background:var(--bad-tint);color:var(--bad)}
+  .ico.verify,.ico.arrange{background:var(--warn-tint);color:var(--warn)}
+  .ico.pending{background:var(--bg);color:var(--ink-3)}
+  .req small{display:block;color:var(--ink-2);font-size:12.5px}
+  table.bd{width:100%;border-collapse:collapse;font-size:14px}
+  table.bd td{padding:4px 0;border-bottom:1px solid var(--line)}
+  table.bd td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+  table.bd tr.zero td{color:var(--ink-3)}
+  table.bd tr.zero td:last-child{font-weight:500}
+  table.bd tr.total td{border-bottom:0;font-weight:800;padding-top:10px}
+  ul.tips{list-style:none;padding:0;margin:0}
+  ul.tips li{font-size:14px;padding:8px 10px;background:var(--bg);border-radius:10px;margin-bottom:6px;display:flex;gap:8px}
+  ul.tips li b{color:var(--brand);flex:none}
+  ul.flags li{background:var(--warn-tint)}
+  ul.flags li b{color:var(--warn)}
+  .actions{display:flex;gap:8px;padding:14px 22px;border-top:1px solid var(--line);background:#FBFBFD;flex-wrap:wrap}
+  .actions .btn{flex:1;justify-content:center}
+
+  footer{max-width:1200px;margin:0 auto;padding:4px 24px 40px;font-size:12.5px;color:var(--ink-3)}
+  footer .verify-badge{display:inline-block;background:var(--warn-tint);color:var(--warn);font-weight:700;padding:2px 8px;border-radius:6px}
+  footer .verified-badge{display:inline-block;background:var(--ok-tint);color:var(--ok);font-weight:700;padding:2px 8px;border-radius:6px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:all .2s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .print-only{display:none}
+
+  @media (max-width: 960px){
+    .wrap{grid-template-columns:1fr}
+    .panel{position:static}
+    .pbody{max-height:none}
+    .people{margin-left:0}
+    .field input{width:100%}
+    .hero h1{font-size:24px}
+    .top-in,.hero-in,.wrap{padding-left:16px;padding-right:16px}
+  }
+  @media (max-width: 520px){
+    .logo-sub{display:none}
+    .actions{position:sticky;bottom:0}
+  }
+
+  @media print{
+    @page{margin:14mm}
+    body{background:#fff}
+    .top{position:static;border:0}
+    .top-right,.form-col,.actions,.toast,.hero .people{display:none !important}
+    .hero{background:#fff;color:var(--ink);border-bottom:2px solid var(--brand)}
+    .hero p{color:var(--ink-2)}
+    .wrap{display:block;padding:12px 0}
+    .panel{position:static;box-shadow:none;border:1px solid var(--line)}
+    .pbody{max-height:none;overflow:visible}
+    .print-only{display:block}
+    .opt span{border:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo" aria-label="upGrad">
+      <!-- Replace with the upGrad logo file, e.g. <img src="upgrad-logo.svg" alt="upGrad"> -->
+      <span class="wordmark">upGrad</span>
+      <span class="logo-sub">Global Visa Services</span>
+    </div>
+    <div class="top-right">
+      <button class="btn" id="resetTop" type="button">Start over</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-in">
+    <div>
+      <div class="flag" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h1>Germany Opportunity Card<br>Eligibility Check</h1>
+      <p>Find out in 2 minutes if you can apply for Germany's Opportunity Card (Chancenkarte), a visa to live in Germany for up to a year while you look for a job, and what to do if you're not there yet.</p>
+    </div>
+    <div class="people">
+      <div class="field"><label for="learner">Learner</label><input id="learner" placeholder="Learner's name" autocomplete="off"></div>
+      <div class="field"><label for="counsellor">Counsellor</label><input id="counsellor" placeholder="Your name" autocomplete="off"></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="form-col">
+    <p class="progress-label"><span id="progTxt">0 of 0 answered</span><span id="progPct">0%</span></p>
+    <div class="progress"><i id="progBar"></i></div>
+    <div id="form"></div>
+  </div>
+
+  <aside class="panel" aria-live="polite">
+    <div class="print-only" id="printHead" style="padding:18px 22px 0"></div>
+    <div class="panel-head">
+      <div class="ring">
+        <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
+          <circle class="bar" id="ringBar" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+        </svg>
+        <div class="ring-txt"><b id="ringNum">0</b><small id="ringSub">of 6 points</small></div>
+      </div>
+      <div>
+        <span class="chip neutral" id="chip">In progress</span>
+        <div class="headline" id="headline">Let's check eligibility</div>
+        <div class="sub" id="subline">Answer the questions on the left.</div>
+      </div>
+    </div>
+    <div class="pbody">
+      <div id="planWrap" class="hidden"><h3 id="planTitle">Plan</h3><div class="plan-proj" id="planProj"></div><ol class="plan" id="plan"></ol></div>
+      <h3>Basic requirements</h3>
+      <div id="reqs"></div>
+      <div id="flagsWrap" class="hidden"><h3>Counsellor to check</h3><ul class="tips flags" id="flags"></ul></div>
+      <div id="otherWrap" class="hidden"><h3>Other ways to add points</h3><ul class="tips" id="other"></ul></div>
+      <div id="bdWrap"><h3>Points breakdown</h3><table class="bd" id="bd"></table></div>
+      <div class="print-only" id="printAnswers"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="copyBtn" type="button">Copy summary</button>
+      <button class="btn" id="printBtn" type="button">Save as PDF</button>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <p>Indicative check only. It is based on the Opportunity Card points system and is not a visa decision. Final eligibility is decided by the German mission. <span id="rulesBadge"></span></p>
+  <p>Sources: Opportunity Card rules from make-it-in-germany.com; institution status from anabin (anabin.kmk.org); shortage occupations from the official list under Section 18g AufenthG (2024 edition).</p>
+  <p>&copy; upGrad Global Visa Services</p>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="rules.js"></script>
+<script src="occupations.js"></script>
+<script src="scoring.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
