@@ -25,6 +25,12 @@ anabin can change its API without notice. If lookups start failing, the page fal
 ## Edit rules
 All eligibility numbers are in `src/rules.js`. Points, thresholds and the 2026 funds amount (€1,091/month) were checked against make-it-in-germany.com on 11 Dec 2026 (`lastVerified`). Re-check each January.
 
+## How upGrad helps (result panel and PDF report)
+`program.js` holds the "How upGrad helps" line shown under each step of the plan, and the "What your upGrad program covers" box. Both appear in the result panel and in the "Save as PDF" report. The text follows the services list in the Opportunity Card offer letter (4 Dec 2026): don't add a service the offer letter doesn't cover. A plan step with no `help` entry (e.g. IELTS, recognition, spouse) shows no help line.
+
+## Rebuilding index.html
+The deployed `index.html` is `index (1).html` with `rules.js`, `occupations.js`, `scoring.js`, `program.js` and `app.js` inlined. After editing any of them, rebuild `index.html` (replace each `<script src="...">` tag with the file's contents), or the live site won't change.
+
 ## Tests
 - `node --test src/scoring.test.js src/occupations.test.js`
 - `node --test netlify/functions/anabin.test.mjs`

@@ -117,7 +117,7 @@
     if (need > 0) {
       // Recognition is the big lever: use it when language alone can't close a gap of 3+
       if (canRecognise && (need >= 3 || need > germanRoom + englishRoom)) {
-        steps.push({ kind: "points", gain: P.partialRecognition, text: a.recognitionDE === "applied"
+        steps.push({ kind: "points", area: "recognition", gain: P.partialRecognition, text: a.recognitionDE === "applied"
           ? "Wait for the pending recognition result. Partial recognition adds +" + P.partialRecognition + "."
           : "Apply for recognition of the qualification in Germany (Anerkennung). Partial recognition adds +" + P.partialRecognition + ". Allow a few months." });
         need -= P.partialRecognition; usedRecognition = true;
@@ -125,12 +125,12 @@
       if (need > 0 && germanRoom > 0) {
         var k = Math.min(need, germanRoom);
         var lang = res.requirements.filter(function (r) { return r.key === "language"; })[0];
-        steps.push({ kind: "points", gain: k, text: "Get a German " + GERMAN_FOR_POINTS[gp + k] + " certificate" +
+        steps.push({ kind: "points", area: "german", gain: k, text: "Get a German " + GERMAN_FOR_POINTS[gp + k] + " certificate" +
           (lang && lang.state === "missing" ? " (this also meets the language requirement)" : "") + "." });
         need -= k; usedGerman = true;
       }
       if (need > 0 && englishRoom > 0) {
-        steps.push({ kind: "points", gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
+        steps.push({ kind: "points", area: "english", gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
         need -= englishRoom; usedEnglish = true;
       }
     }
@@ -140,7 +140,7 @@
     res.requirements.forEach(function (r) {
       if (r.state !== "missing") return;
       if (r.key === "language" && usedGerman) return;
-      fixes.push({ kind: "fix", gain: 0, text: r.fix });
+      fixes.push({ kind: "fix", area: r.key, gain: 0, text: r.fix });
     });
 
     var todos = todoSteps(res, a);
@@ -148,14 +148,14 @@
 
     // Other ways to add points, not already in the plan
     var other = [];
-    if (!usedEnglish && englishRoom > 0) other.push({ gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
+    if (!usedEnglish && englishRoom > 0) other.push({ area: "english", gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
     var gLeft = germanRoom - (usedGerman ? Math.min(deficit, germanRoom) : 0);
-    if (gLeft > 0 && !usedGerman) other.push({ gain: 1, text: "Each German level from A2 to B2 adds +1." });
-    if (!usedRecognition && canRecognise) other.push({ gain: P.partialRecognition, text: "Partial recognition of the qualification in Germany adds +" + P.partialRecognition + "." });
-    if (a.partner !== "yes") other.push({ gain: P.partner, text: "A spouse/partner who also qualifies and applies together adds +" + P.partner + "." });
+    if (gLeft > 0 && !usedGerman) other.push({ area: "german", gain: 1, text: "Each German level from A2 to B2 adds +1." });
+    if (!usedRecognition && canRecognise) other.push({ area: "recognition", gain: P.partialRecognition, text: "Partial recognition of the qualification in Germany adds +" + P.partialRecognition + "." });
+    if (a.partner !== "yes") other.push({ area: "partner", gain: P.partner, text: "A spouse/partner who also qualifies and applies together adds +" + P.partner + "." });
 
     var langMissing = res.requirements.some(function (r) { return r.key === "language" && r.state === "missing"; });
-    if (langMissing && usedGerman) other.unshift({ gain: 0, text: "Instead of German: an IELTS score of 5.5+ (English B2) also meets the language requirement." });
+    if (langMissing && usedGerman) other.unshift({ area: "english", gain: 0, text: "Instead of German: an IELTS score of 5.5+ (English B2) also meets the language requirement." });
 
     return {
       steps: fixes.concat(steps, todos),
@@ -168,10 +168,10 @@
 
   function todoSteps(res, a) {
     var out = res.requirements.filter(function (r) { return r.state === "arrange"; }).map(function (r) {
-      return { kind: "todo", gain: 0, text: "Set up the blocked account before applying: " + r.note.replace(/^Needs help arranging: /, "") + ". upGrad can help arrange it." };
+      return { kind: "todo", area: "funds", gain: 0, text: "Set up the blocked account before applying: " + r.note.replace(/^Needs help arranging: /, "") + "." };
     });
     if (a && a.qualification === "vocational" && a.origin !== "germany" && a.recognitionDE !== "full" && a.vocRecognised !== "no") {
-      out.push({ kind: "todo", gain: 0, text: "For the visa: get a positive Digital Statement on Professional Qualification (Digitale Auskunft zur Berufsqualifikation)." });
+      out.push({ kind: "todo", area: "vocational", gain: 0, text: "For the visa: get a positive Digital Statement on Professional Qualification (Digitale Auskunft zur Berufsqualifikation)." });
     }
     return out;
   }
@@ -191,7 +191,7 @@
       res.requirements.push(f0);
       if (f0.state === "missing") {
         res.status = "not-yet";
-        res.plan = { steps: [{ kind: "fix", gain: 0, text: f0.fix }], from: 0, to: 0, reaches: true, other: [] };
+        res.plan = { steps: [{ kind: "fix", area: "funds", gain: 0, text: f0.fix }], from: 0, to: 0, reaches: true, other: [] };
       } else if (f0.state === "pending") res.status = "incomplete";
       else {
         res.status = "eligible-fast";

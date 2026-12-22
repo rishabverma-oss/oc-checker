@@ -159,6 +159,18 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .print-only{display:none}
+  /* How upGrad helps (result panel + PDF) */
+  .help{display:block;margin-top:5px;font-size:12.5px;color:var(--ink-2);border-left:3px solid var(--brand);padding-left:8px}
+  .help b{color:var(--brand-dark)}
+  ul.tips li .help{margin-top:4px}
+  .prog{margin-top:18px;border:1.5px solid var(--brand);border-radius:12px;padding:14px 16px;background:var(--brand-tint)}
+  .prog h3{margin:0 0 6px !important;color:var(--brand-dark) !important}
+  .prog p{margin:0 0 8px;font-size:13.5px}
+  .prog ul.prog-list{margin:0 0 10px;padding-left:18px;font-size:13.5px}
+  .prog ul.prog-list li{margin-bottom:3px}
+  .prog ul.prog-list small{color:var(--ink-2)}
+  .prog .cta{font-weight:800;font-size:14px;color:var(--brand-dark);margin:0 0 6px}
+  .prog .disc{font-size:11px;color:var(--ink-3);margin:0}
 
   @media (max-width: 960px){
     .wrap{grid-template-columns:1fr}
@@ -186,6 +198,9 @@
     .pbody{max-height:none;overflow:visible}
     .print-only{display:block}
     .opt span{border:0}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    ol.plan li,ul.tips li,.prog,table.bd tr{break-inside:avoid}
+    .prog{break-before:auto}
   }
 </style>
 </head>
@@ -247,6 +262,7 @@
       <div id="reqs"></div>
       <div id="flagsWrap" class="hidden"><h3>Counsellor to check</h3><ul class="tips flags" id="flags"></ul></div>
       <div id="otherWrap" class="hidden"><h3>Other ways to add points</h3><ul class="tips" id="other"></ul></div>
+      <div id="printProgram"></div>
       <div id="bdWrap"><h3>Points breakdown</h3><table class="bd" id="bd"></table></div>
       <div class="print-only" id="printAnswers"></div>
     </div>
@@ -565,7 +581,7 @@
     if (need > 0) {
       // Recognition is the big lever: use it when language alone can't close a gap of 3+
       if (canRecognise && (need >= 3 || need > germanRoom + englishRoom)) {
-        steps.push({ kind: "points", gain: P.partialRecognition, text: a.recognitionDE === "applied"
+        steps.push({ kind: "points", area: "recognition", gain: P.partialRecognition, text: a.recognitionDE === "applied"
           ? "Wait for the pending recognition result. Partial recognition adds +" + P.partialRecognition + "."
           : "Apply for recognition of the qualification in Germany (Anerkennung). Partial recognition adds +" + P.partialRecognition + ". Allow a few months." });
         need -= P.partialRecognition; usedRecognition = true;
@@ -573,12 +589,12 @@
       if (need > 0 && germanRoom > 0) {
         var k = Math.min(need, germanRoom);
         var lang = res.requirements.filter(function (r) { return r.key === "language"; })[0];
-        steps.push({ kind: "points", gain: k, text: "Get a German " + GERMAN_FOR_POINTS[gp + k] + " certificate" +
+        steps.push({ kind: "points", area: "german", gain: k, text: "Get a German " + GERMAN_FOR_POINTS[gp + k] + " certificate" +
           (lang && lang.state === "missing" ? " (this also meets the language requirement)" : "") + "." });
         need -= k; usedGerman = true;
       }
       if (need > 0 && englishRoom > 0) {
-        steps.push({ kind: "points", gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
+        steps.push({ kind: "points", area: "english", gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
         need -= englishRoom; usedEnglish = true;
       }
     }
@@ -588,7 +604,7 @@
     res.requirements.forEach(function (r) {
       if (r.state !== "missing") return;
       if (r.key === "language" && usedGerman) return;
-      fixes.push({ kind: "fix", gain: 0, text: r.fix });
+      fixes.push({ kind: "fix", area: r.key, gain: 0, text: r.fix });
     });
 
     var todos = todoSteps(res, a);
@@ -596,14 +612,14 @@
 
     // Other ways to add points, not already in the plan
     var other = [];
-    if (!usedEnglish && englishRoom > 0) other.push({ gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
+    if (!usedEnglish && englishRoom > 0) other.push({ area: "english", gain: englishRoom, text: "Score IELTS 7.0+ (English C1)." });
     var gLeft = germanRoom - (usedGerman ? Math.min(deficit, germanRoom) : 0);
-    if (gLeft > 0 && !usedGerman) other.push({ gain: 1, text: "Each German level from A2 to B2 adds +1." });
-    if (!usedRecognition && canRecognise) other.push({ gain: P.partialRecognition, text: "Partial recognition of the qualification in Germany adds +" + P.partialRecognition + "." });
-    if (a.partner !== "yes") other.push({ gain: P.partner, text: "A spouse/partner who also qualifies and applies together adds +" + P.partner + "." });
+    if (gLeft > 0 && !usedGerman) other.push({ area: "german", gain: 1, text: "Each German level from A2 to B2 adds +1." });
+    if (!usedRecognition && canRecognise) other.push({ area: "recognition", gain: P.partialRecognition, text: "Partial recognition of the qualification in Germany adds +" + P.partialRecognition + "." });
+    if (a.partner !== "yes") other.push({ area: "partner", gain: P.partner, text: "A spouse/partner who also qualifies and applies together adds +" + P.partner + "." });
 
     var langMissing = res.requirements.some(function (r) { return r.key === "language" && r.state === "missing"; });
-    if (langMissing && usedGerman) other.unshift({ gain: 0, text: "Instead of German: an IELTS score of 5.5+ (English B2) also meets the language requirement." });
+    if (langMissing && usedGerman) other.unshift({ area: "english", gain: 0, text: "Instead of German: an IELTS score of 5.5+ (English B2) also meets the language requirement." });
 
     return {
       steps: fixes.concat(steps, todos),
@@ -616,10 +632,10 @@
 
   function todoSteps(res, a) {
     var out = res.requirements.filter(function (r) { return r.state === "arrange"; }).map(function (r) {
-      return { kind: "todo", gain: 0, text: "Set up the blocked account before applying: " + r.note.replace(/^Needs help arranging: /, "") + ". upGrad can help arrange it." };
+      return { kind: "todo", area: "funds", gain: 0, text: "Set up the blocked account before applying: " + r.note.replace(/^Needs help arranging: /, "") + "." };
     });
     if (a && a.qualification === "vocational" && a.origin !== "germany" && a.recognitionDE !== "full" && a.vocRecognised !== "no") {
-      out.push({ kind: "todo", gain: 0, text: "For the visa: get a positive Digital Statement on Professional Qualification (Digitale Auskunft zur Berufsqualifikation)." });
+      out.push({ kind: "todo", area: "vocational", gain: 0, text: "For the visa: get a positive Digital Statement on Professional Qualification (Digitale Auskunft zur Berufsqualifikation)." });
     }
     return out;
   }
@@ -639,7 +655,7 @@
       res.requirements.push(f0);
       if (f0.state === "missing") {
         res.status = "not-yet";
-        res.plan = { steps: [{ kind: "fix", gain: 0, text: f0.fix }], from: 0, to: 0, reaches: true, other: [] };
+        res.plan = { steps: [{ kind: "fix", area: "funds", gain: 0, text: f0.fix }], from: 0, to: 0, reaches: true, other: [] };
       } else if (f0.state === "pending") res.status = "incomplete";
       else {
         res.status = "eligible-fast";
@@ -697,8 +713,57 @@
 
 </script>
 <script>
+/*
+ * upGrad Germany Opportunity Card Visa Services: how upGrad helps, shown in the result panel and the PDF report.
+ * Source of truth: the offer letter "OL_Germany Opportunity Card" (4 Dec 2026), "Services" list.
+ * Only describe services listed there. Don't add anything the offer letter doesn't cover.
+ *
+ * `help` is keyed by the plan step's area (set in scoring.js):
+ *   recognition, german, english, funds, qualification, language, vocational, partner
+ * An area with no entry shows no "How upGrad helps" line (e.g. recognition, English, partner: not covered).
+ * Edit the text here only; no other file needs to change.
+ */
+(function (root) {
+  var PROGRAM = {
+    name: "What your upGrad program covers",
+
+    intro: "The upGrad Germany Opportunity Card Visa Services take you from today's profile to a visa-ready application.",
+
+    help: {
+      german: "German classes for A1 and A2 are included in your program. A2 is the first level that earns points (+1). The certification exam isn't included, and levels above A2 are beyond the classes.",
+      language: "German classes for A1 and A2 are included in your program. A certified A1 meets the language requirement (the certification exam isn't included).",
+      qualification: "Your detailed profile evaluation and eligibility assessment checks your qualification before you apply.",
+      funds: "Proof of funds assessment, German blocked account (Sperrkonto) creation guidance and statutory health insurance guidance are included. You arrange the funds and pay the account fees.",
+      vocational: "Visa document readiness guidance: we help you get every document ready for the visa file."
+    },
+
+    // The "Services" list in the offer letter: [service, note].
+    services: [
+      ["Detailed profile evaluation and eligibility assessment", ""],
+      ["Proof of funds assessment", "funds to be arranged by you"],
+      ["German blocked account (Sperrkonto) creation guidance", "related fees paid by you"],
+      ["Visa SOP guidance and creation", ""],
+      ["Visa document readiness and visa application guidance", ""],
+      ["Visa mock interview preparation", "up to 3 mock interviews, if applicable"],
+      ["German classes A1 and A2", "certification not included"],
+      ["Statutory health insurance guidance", ""],
+      ["Advanced Certificate Program in Applied AI in Business", ""]
+    ],
+
+    reapply: "If your visa is refused, upGrad helps you reapply once (visa and application fees are paid by you).",
+
+    cta: "Get a free Opportunity Card assessment. Call toll-free 1800-210-2030.",
+    disclaimer: "upGrad's assessment and guidance are for facilitation only and are not legal advice or a guarantee of a visa. The German Mission makes the final decision."
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = PROGRAM;
+  else root.OC_PROGRAM = PROGRAM;
+})(this);
+
+</script>
+<script>
 (function () {
-  var R = window.OC_RULES, S = window.OC_SCORING, OCC = window.OC_OCCUPATIONS;
+  var R = window.OC_RULES, S = window.OC_SCORING, OCC = window.OC_OCCUPATIONS, PG = window.OC_PROGRAM;
   var form = document.getElementById("form");
   var yearlyFunds = "€" + Math.round(R.funds.monthlyEUR * 12).toLocaleString("en-IN");
 
@@ -1055,7 +1120,7 @@
       if (!isFast && plan.to > plan.from) proj = "Following these steps: <b>" + plan.from + " → " + plan.to + " points</b>" + (plan.reaches ? "" : " (still short, see other ways below)");
       document.getElementById("planProj").innerHTML = proj;
       document.getElementById("plan").innerHTML = plan.steps.map(function (s) {
-        return '<li class="' + s.kind + '"><span class="txt">' + esc(s.text) + '</span><span class="g">' + (s.kind === "fix" ? "Required" : s.kind === "todo" ? "To do" : "+" + s.gain) + "</span></li>";
+        return '<li class="' + s.kind + '"><span class="txt">' + esc(s.text) + helpHtml(s.area) + '</span><span class="g">' + (s.kind === "fix" ? "Required" : s.kind === "todo" ? "To do" : "+" + s.gain) + "</span></li>";
       }).join("");
     }
 
@@ -1071,7 +1136,7 @@
     // other ways (only when not yet at 6)
     var other = plan && !isFast && res.status !== "eligible" ? plan.other : [];
     document.getElementById("otherWrap").classList.toggle("hidden", !other.length);
-    document.getElementById("other").innerHTML = other.map(function (t) { return "<li><b>" + (t.gain ? "+" + t.gain : "\u2192") + "</b><span>" + esc(t.text) + "</span></li>"; }).join("");
+    document.getElementById("other").innerHTML = other.map(function (t) { return "<li><b>" + (t.gain ? "+" + t.gain : "\u2192") + "</b><span>" + esc(t.text) + helpHtml(t.area) + "</span></li>"; }).join("");
 
     // breakdown
     document.getElementById("bdWrap").classList.toggle("hidden", isFast);
@@ -1132,6 +1197,23 @@
     document.getElementById("printHead").innerHTML = "<div style='font-size:13px;color:#4A5263'>Prepared for <b>" + learner + "</b>" + (couns ? " by " + couns : "") + " on " + d + "</div>";
     var rows = answeredList().map(function (x) { return "<tr><td>" + esc(x.q) + "</td><td>" + esc(x.a) + "</td></tr>"; }).join("");
     document.getElementById("printAnswers").innerHTML = rows ? "<h3>Answers</h3><table class='bd'>" + rows + "</table>" : "";
+    renderProgram();
+  }
+
+  // ---------- Report: how the upGrad program helps ----------
+  // Text lives in program.js. Shown in the result panel and the PDF, under each plan step and at the end.
+  function helpHtml(area) {
+    var h = PG && PG.help && PG.help[area];
+    return h ? '<span class="help"><b>How upGrad helps:</b> ' + esc(h) + "</span>" : "";
+  }
+  function renderProgram() {
+    var el = document.getElementById("printProgram");
+    if (!PG || !last || last.status === "incomplete") { el.innerHTML = ""; return; }
+    el.innerHTML = '<div class="prog"><h3>' + esc(PG.name) + "</h3><p>" + esc(PG.intro) + "</p>" +
+      '<ul class="prog-list">' + PG.services.map(function (x) { return "<li>" + esc(x[0]) + (x[1] ? " <small>(" + esc(x[1]) + ")</small>" : "") + "</li>"; }).join("") + "</ul>" +
+      "<p>" + esc(PG.reapply) + "</p>" +
+      '<p class="cta">' + esc(PG.cta) + "</p>" +
+      '<p class="disc">' + esc(PG.disclaimer) + "</p></div>";
   }
 
   // ---------- Actions ----------

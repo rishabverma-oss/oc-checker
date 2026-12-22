@@ -1,5 +1,5 @@
 (function () {
-  var R = window.OC_RULES, S = window.OC_SCORING, OCC = window.OC_OCCUPATIONS;
+  var R = window.OC_RULES, S = window.OC_SCORING, OCC = window.OC_OCCUPATIONS, PG = window.OC_PROGRAM;
   var form = document.getElementById("form");
   var yearlyFunds = "€" + Math.round(R.funds.monthlyEUR * 12).toLocaleString("en-IN");
 
@@ -356,7 +356,7 @@
       if (!isFast && plan.to > plan.from) proj = "Following these steps: <b>" + plan.from + " → " + plan.to + " points</b>" + (plan.reaches ? "" : " (still short, see other ways below)");
       document.getElementById("planProj").innerHTML = proj;
       document.getElementById("plan").innerHTML = plan.steps.map(function (s) {
-        return '<li class="' + s.kind + '"><span class="txt">' + esc(s.text) + '</span><span class="g">' + (s.kind === "fix" ? "Required" : s.kind === "todo" ? "To do" : "+" + s.gain) + "</span></li>";
+        return '<li class="' + s.kind + '"><span class="txt">' + esc(s.text) + helpHtml(s.area) + '</span><span class="g">' + (s.kind === "fix" ? "Required" : s.kind === "todo" ? "To do" : "+" + s.gain) + "</span></li>";
       }).join("");
     }
 
@@ -372,7 +372,7 @@
     // other ways (only when not yet at 6)
     var other = plan && !isFast && res.status !== "eligible" ? plan.other : [];
     document.getElementById("otherWrap").classList.toggle("hidden", !other.length);
-    document.getElementById("other").innerHTML = other.map(function (t) { return "<li><b>" + (t.gain ? "+" + t.gain : "\u2192") + "</b><span>" + esc(t.text) + "</span></li>"; }).join("");
+    document.getElementById("other").innerHTML = other.map(function (t) { return "<li><b>" + (t.gain ? "+" + t.gain : "\u2192") + "</b><span>" + esc(t.text) + helpHtml(t.area) + "</span></li>"; }).join("");
 
     // breakdown
     document.getElementById("bdWrap").classList.toggle("hidden", isFast);
@@ -433,6 +433,23 @@
     document.getElementById("printHead").innerHTML = "<div style='font-size:13px;color:#4A5263'>Prepared for <b>" + learner + "</b>" + (couns ? " by " + couns : "") + " on " + d + "</div>";
     var rows = answeredList().map(function (x) { return "<tr><td>" + esc(x.q) + "</td><td>" + esc(x.a) + "</td></tr>"; }).join("");
     document.getElementById("printAnswers").innerHTML = rows ? "<h3>Answers</h3><table class='bd'>" + rows + "</table>" : "";
+    renderProgram();
+  }
+
+  // ---------- Report: how the upGrad program helps ----------
+  // Text lives in program.js. Shown in the result panel and the PDF, under each plan step and at the end.
+  function helpHtml(area) {
+    var h = PG && PG.help && PG.help[area];
+    return h ? '<span class="help"><b>How upGrad helps:</b> ' + esc(h) + "</span>" : "";
+  }
+  function renderProgram() {
+    var el = document.getElementById("printProgram");
+    if (!PG || !last || last.status === "incomplete") { el.innerHTML = ""; return; }
+    el.innerHTML = '<div class="prog"><h3>' + esc(PG.name) + "</h3><p>" + esc(PG.intro) + "</p>" +
+      '<ul class="prog-list">' + PG.services.map(function (x) { return "<li>" + esc(x[0]) + (x[1] ? " <small>(" + esc(x[1]) + ")</small>" : "") + "</li>"; }).join("") + "</ul>" +
+      "<p>" + esc(PG.reapply) + "</p>" +
+      '<p class="cta">' + esc(PG.cta) + "</p>" +
+      '<p class="disc">' + esc(PG.disclaimer) + "</p></div>";
   }
 
   // ---------- Actions ----------
